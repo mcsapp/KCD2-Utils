@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>KCD2 Alchemy Codex</title>
+<style>
+  :root{
+    --parchment:#e8dcc0;
+    --ink:#2a2118;
+    --ink-soft:#5c4f3f;
+    --bg:#15110c;
+    --panel:#1f1812;
+    --rule:#4a3b28;
+    --gold:#c9a24b;
+    --rust:#8c4a2f;
+    --water:#5b8aa6;
+    --wine:#7a2e3a;
+    --oil:#a07d2e;
+    --spirits:#7c6a9c;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--parchment);}
+  body{
+    font-family:Georgia,'Iowan Old Style','Palatino Linotype',serif;
+    min-height:100vh;
+  }
+  /* faint parchment texture via layered gradients */
+  body{
+    background-image:
+      radial-gradient(circle at 20% 10%, rgba(201,162,75,0.05), transparent 40%),
+      radial-gradient(circle at 80% 90%, rgba(124,106,156,0.05), transparent 40%);
+  }
+
+  header{
+    position:sticky;
+    top:0;
+    z-index:10;
+    background:linear-gradient(180deg, var(--bg) 80%, transparent);
+    padding:18px 24px 10px;
+    border-bottom:1px solid var(--rule);
+  }
+  h1{
+    font-family:'Iowan Old Style','Palatino Linotype',Georgia,serif;
+    font-size:1.5rem;
+    letter-spacing:0.08em;
+    text-transform:uppercase;
+    color:var(--gold);
+    margin:0 0 2px;
+    font-weight:400;
+  }
+  .subtitle{
+    color:var(--ink-soft);
+    font-size:0.8rem;
+    font-style:italic;
+    margin:0 0 14px;
+  }
+
+  .controls{
+    display:flex;
+    gap:10px;
+    flex-wrap:wrap;
+    align-items:center;
+  }
+  #search{
+    flex:1;
+    min-width:200px;
+    background:var(--panel);
+    border:1px solid var(--rule);
+    color:var(--parchment);
+    padding:9px 12px;
+    font-family:inherit;
+    font-size:0.95rem;
+    border-radius:3px;
+  }
+  #search:focus{
+    outline:none;
+    border-color:var(--gold);
+  }
+  #search::placeholder{color:var(--ink-soft);}
+
+  .filters{display:flex;gap:6px;flex-wrap:wrap;}
+  .filter-btn{
+    background:transparent;
+    border:1px solid var(--rule);
+    color:var(--ink-soft);
+    padding:7px 11px;
+    font-family:inherit;
+    font-size:0.75rem;
+    letter-spacing:0.04em;
+    text-transform:uppercase;
+    cursor:pointer;
+    border-radius:3px;
+  }
+  .filter-btn:hover{border-color:var(--gold);color:var(--parchment);}
+  .filter-btn.active{
+    background:var(--gold);
+    color:var(--bg);
+    border-color:var(--gold);
+    font-weight:bold;
+  }
+
+  .pantry-toggle{
+    background:transparent;
+    border:1px solid var(--rule);
+    color:var(--ink-soft);
+    padding:7px 11px;
+    font-family:inherit;
+    font-size:0.75rem;
+    letter-spacing:0.04em;
+    text-transform:uppercase;
+    cursor:pointer;
+    border-radius:3px;
+    margin-left:auto;
+  }
+  .pantry-toggle:hover{border-color:var(--gold);color:var(--parchment);}
+  .pantry-toggle.active{background:var(--rust);color:var(--parchment);border-color:var(--rust);}
+
+  #pantry{
+    display:none;
+    flex-wrap:wrap;
+    gap:6px;
+    padding:12px 0 4px;
+    border-top:1px solid var(--rule);
+    margin-top:12px;
+  }
+  #pantry.open{display:flex;}
+  .ing-chip{
+    background:var(--panel);
+    border:1px solid var(--rule);
+    color:var(--ink-soft);
+    padding:5px 10px;
+    font-family:inherit;
+    font-size:0.72rem;
+    cursor:pointer;
+    border-radius:12px;
+  }
+  .ing-chip:hover{border-color:var(--gold);}
+  .ing-chip.selected{
+    background:var(--gold);
+    border-color:var(--gold);
+    color:var(--bg);
+    font-weight:bold;
+  }
+  .pantry-actions{
+    display:flex;
+    gap:8px;
+    width:100%;
+    margin-top:4px;
+  }
+  .pantry-actions button{
+    background:none;
+    border:none;
+    color:var(--gold);
+    font-family:inherit;
+    font-size:0.72rem;
+    text-decoration:underline;
+    cursor:pointer;
+    padding:0;
+  }
+
+  #count{
+    color:var(--ink-soft);
+    font-size:0.75rem;
+    padding:8px 24px 0;
+  }
+
+  main{
+    padding:16px 24px 60px;
+    columns:2;
+    column-gap:24px;
+  }
+  @media (max-width:900px){
+    main{columns:1;}
+  }
+
+  .recipe{
+    break-inside:avoid;
+    background:var(--panel);
+    border:1px solid var(--rule);
+    border-left:3px solid var(--gold);
+    border-radius:4px;
+    padding:14px 16px 16px;
+    margin-bottom:18px;
+  }
+  .recipe.hidden{display:none;}
+
+  .recipe-head{
+    display:flex;
+    justify-content:space-between;
+    align-items:baseline;
+    gap:10px;
+    border-bottom:1px solid var(--rule);
+    padding-bottom:8px;
+    margin-bottom:10px;
+  }
+  .recipe h2{
+    margin:0;
+    font-size:1.15rem;
+    color:var(--parchment);
+    font-weight:700;
+    letter-spacing:0.02em;
+  }
+  .tag{
+    font-size:0.65rem;
+    text-transform:uppercase;
+    letter-spacing:0.06em;
+    padding:3px 8px;
+    border-radius:10px;
+    white-space:nowrap;
+    border:1px solid;
+  }
+  .tag.water{color:var(--water);border-color:var(--water);}
+  .tag.wine{color:var(--wine);border-color:var(--wine);}
+  .tag.oil{color:var(--oil);border-color:var(--oil);}
+  .tag.spirits{color:var(--spirits);border-color:var(--spirits);}
+
+  .poison-flag{
+    color:var(--rust);
+    font-size:0.65rem;
+    text-transform:uppercase;
+    letter-spacing:0.06em;
+    margin-left:6px;
+  }
+
+  .ingredients{
+    font-size:0.85rem;
+    color:var(--gold);
+    margin:0 0 10px;
+  }
+  .ingredients span{color:var(--ink-soft);font-style:italic;}
+
+  .steps{
+    font-size:0.88rem;
+    line-height:1.5;
+    color:#cfc3a8;
+    margin:0;
+  }
+
+  footer{
+    text-align:center;
+    color:var(--ink-soft);
+    font-size:0.7rem;
+    padding:20px;
+    border-top:1px solid var(--rule);
+  }
+
+  ::selection{background:var(--gold);color:var(--bg);}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Alchemy Codex</h1>
+  <p class="subtitle">Kingdom Come: Deliverance II — all 27 potion recipes</p>
+  <p class="subtitle" style="font-style:normal;color:var(--rust);">Built with Claude (AI) from <a href="https://patchcrazy.co.uk/all-kingdom-come-deliverance-2-potion-recipes/" style="color:var(--rust);" target="_blank" rel="noopener">patchcrazy.co.uk</a> — double-check details in-game.</p>
+  <div class="controls">
+    <input id="search" type="text" placeholder="Search by name or ingredient…" autofocus>
+    <div class="filters">
+      <button class="filter-btn active" data-filter="all">All</button>
+      <button class="filter-btn" data-filter="water">Water</button>
+      <button class="filter-btn" data-filter="wine">Wine</button>
+      <button class="filter-btn" data-filter="oil">Oil</button>
+      <button class="filter-btn" data-filter="spirits">Spirits</button>
+      <button class="pantry-toggle" id="pantryToggle">My Pantry ▾</button>
+    </div>
+    <div id="pantry">
+      <!-- chips injected by JS -->
+      <div class="pantry-actions">
+        <button id="pantrySelectAll" type="button">Select all</button>
+        <button id="pantryClear" type="button">Clear</button>
+      </div>
+    </div>
+  </div>
+</header>
+<div id="count"></div>
+
+<main id="recipeList">
+
+  <article class="recipe" data-liquid="water" data-text="aqua vitalis water dandelion marigold" data-ingredients="dandelion,marigold">
+    <div class="recipe-head"><h2>Aqua Vitalis</h2><span class="tag water">Water</span></div>
+    <p class="ingredients">2x Dandelion, 1x Marigold</p>
+    <p class="steps">Pour Water into the cauldron, add the Dandelions, boil 1 turn. Grind the Marigold, add it, boil 2 more turns. Distil.</p>
+  </article>
+
+  <article class="recipe" data-liquid="spirits" data-text="artemisia spirits wormwood sage" data-ingredients="wormwood,sage">
+    <div class="recipe-head"><h2>Artemisia</h2><span class="tag spirits">Spirits</span></div>
+    <p class="ingredients">2x Wormwood, 1x Sage</p>
+    <p class="steps">Pour Spirits in, add Sage, boil 1 turn. Grind Wormwood, add it, boil 2 more turns. Distil.</p>
+  </article>
+
+  <article class="recipe" data-liquid="spirits" data-text="aesop spirits belladonna boar's tusk comfrey" data-ingredients="belladonna,boars-tusk,comfrey">
+    <div class="recipe-head"><h2>Aesop</h2><span class="tag spirits">Spirits</span></div>
+    <p class="ingredients">1x Belladonna, 1x Boar's Tusk, 2x Comfrey</p>
+    <p class="steps">Pour Spirits in. Grind Comfrey, add it. Add Boar's Tusk, boil 2 turns. Grind Belladonna, add it. Distil.</p>
+  </article>
+
+  <article class="recipe" data-liquid="oil" data-text="buck's blood oil st john's wort dandelion comfrey" data-ingredients="st-johns-wort,dandelion,comfrey">
+    <div class="recipe-head"><h2>Buck's Blood</h2><span class="tag oil">Oil</span></div>
+    <p class="ingredients">1x St. John's Wort, 1x Dandelion, 1x Comfrey</p>
+    <p class="steps">Pour Oil in. Grind St. John's Wort, add it. Add Comfrey, boil 1 turn. Add Dandelion, boil 1 turn with Bellows. Pour.</p>
+  </article>
+
+  <article class="recipe" data-liquid="wine" data-text="bane poison wine wormwood belladonna amanita muscaria" data-ingredients="wormwood,belladonna,amanita-muscaria">
+    <div class="recipe-head"><h2>Bane <span class="poison-flag">Poison</span></h2><span class="tag wine">Wine</span></div>
+    <p class="ingredients">1x Wormwood, 2x Belladonna, 1x Amanita Muscaria</p>
+    <p class="steps">Pour Wine in, add Wormwood, boil 2 turns. Grind Belladonna, add it, boil 1 turn with Bellows. Add Amanita Muscaria. Distil.</p>
+  </article>
+
+  <article class="recipe" data-liquid="spirits" data-text="bowman's brew spirits eyebright st john's wort" data-ingredients="eyebright,st-johns-wort">
+    <div class="recipe-head"><h2>Bowman's Brew</h2><span class="tag spirits">Spirits</span></div>
+    <p class="ingredients">2x Eyebright, 1x St. John's Wort</p>
+    <p class="steps">Pour Spirits in, add Eyebright, boil 3 turns. Grind St. John's Wort, add it, boil 1 turn with Bellows. Distil.</p>
+  </article>
+
+  <article class="recipe" data-liquid="spirits" data-text="cockerel spirits valerian mint" data-ingredients="valerian,mint">
+    <div class="recipe-head"><h2>Cockerel</h2><span class="tag spirits">Spirits</span></div>
+    <p class="ingredients">1x Valerian, 2x Mint</p>
+    <p class="steps">Pour Spirits in. Grind Mint, add it, boil 1 turn. Add Valerian, boil 2 more turns. Distil.</p>
+  </article>
+
+  <article class="recipe" data-liquid="wine" data-text="chamomile brew wine chamomile sage" data-ingredients="chamomile,sage">
+    <div class="recipe-head"><h2>Chamomile Brew</h2><span class="tag wine">Wine</span></div>
+    <p class="ingredients">2x Chamomile, 1x Sage</p>
+    <p class="steps">Pour Wine in, add Chamomile, boil 1 turn. Grind Sage, add it. Pour.</p>
+  </article>
+
+  <article class="recipe" data-liquid="spirits" data-text="dollmaker poison spirits valerian herb paris" data-ingredients="valerian,herb-paris">
+    <div class="recipe-head"><h2>Dollmaker <span class="poison-flag">Poison</span></h2><span class="tag spirits">Spirits</span></div>
+    <p class="ingredients">1x Valerian, 2x Herb Paris</p>
+    <p class="steps">Pour Spirits in, add Herb Paris, boil 3 turns. Grind Valerian, add it, boil 2 more turns. Distil.</p>
+  </article>
+
+  <article class="recipe" data-liquid="water" data-text="digestive potion water nettle thistle charcoal" data-ingredients="nettle,thistle,charcoal">
+    <div class="recipe-head"><h2>Digestive Potion</h2><span class="tag water">Water</span></div>
+    <p class="ingredients">1x Nettle, 2x Thistle, 1x Charcoal</p>
+    <p class="steps">Pour Water in, add Thistle, boil 2 turns. Grind Nettle, add it, boil 1 turn. Grind Charcoal, add it. Pour.</p>
+  </article>
+
+  <article class="recipe" data-liquid="oil" data-text="embrocation oil eyebright poppy valerian boar's tusk" data-ingredients="eyebright,poppy,valerian,boars-tusk">
+    <div class="recipe-head"><h2>Embrocation</h2><span class="tag oil">Oil</span></div>
+    <p class="ingredients">1x Eyebright, 1x Poppy, 1x Valerian, 1x Boar's Tusk</p>
+    <p class="steps">Pour Oil in, add Poppy and Valerian, boil 2 turns. Grind Eyebright, mix in. Add Boar's Tusk, boil 1 more turn. Pour.</p>
+  </article>
+
+  <article class="recipe" data-liquid="wine" data-text="fever tonic wine feverfew ginger elderberry leaves" data-ingredients="feverfew,ginger,elderberry-leaves">
+    <div class="recipe-head"><h2>Fever Tonic</h2><span class="tag wine">Wine</span></div>
+    <p class="ingredients">3x Feverfew, 2x Ginger, 1x Elderberry Leaves</p>
+    <p class="steps">Pour Wine in, add Feverfew, boil 2 turns. Grind Elderberry Leaves, mix in, then add Ginger. Distil.</p>
+  </article>
+
+  <article class="recipe" data-liquid="oil" data-text="fox oil nettle st john's wort belladonna charcoal" data-ingredients="nettle,st-johns-wort,belladonna,charcoal">
+    <div class="recipe-head"><h2>Fox</h2><span class="tag oil">Oil</span></div>
+    <p class="ingredients">1x Nettle, 1x St. John's Wort, 1x Belladonna, 1x Charcoal</p>
+    <p class="steps">Pour Oil in. Grind St. John's Wort and Nettle, add them, boil 2 turns. Grind Charcoal, add it. Add Belladonna, boil 1 turn. Pour.</p>
+  </article>
+
+  <article class="recipe" data-liquid="water" data-text="hair o' the dog water sage st john's wort mint" data-ingredients="sage,st-johns-wort,mint">
+    <div class="recipe-head"><h2>Hair O' The Dog</h2><span class="tag water">Water</span></div>
+    <p class="ingredients">1x Sage, 1x St. John's Wort, 1x Mint</p>
+    <p class="steps">Pour Water in, add Sage and St. John's Wort, boil 3 turns. Grind Mint, add it. Pour.</p>
+  </article>
+
+  <article class="recipe" data-liquid="spirits" data-text="lethean water spirits wormwood belladonna henbane" data-ingredients="wormwood,belladonna,henbane">
+    <div class="recipe-head"><h2>Lethean Water</h2><span class="tag spirits">Spirits</span></div>
+    <p class="ingredients">2x Wormwood, 1x Belladonna, 1x Henbane</p>
+    <p class="steps">Pour Spirits in. Grind Wormwood, add it. Add Belladonna, brew 3 turns. Add Henbane. Distil.</p>
+  </article>
+
+  <article class="recipe" data-liquid="oil" data-text="lullaby poison oil poppy herb paris thistle" data-ingredients="poppy,herb-paris,thistle">
+    <div class="recipe-head"><h2>Lullaby <span class="poison-flag">Poison</span></h2><span class="tag oil">Oil</span></div>
+    <p class="ingredients">1x Poppy, 1x Herb Paris, 1x Thistle</p>
+    <p class="steps">Pour Oil in, add Poppy, boil 1 turn. Add Thistle, boil 1 more turn. Grind Herb Paris, mix in. Pour.</p>
+  </article>
+
+  <article class="recipe" data-liquid="spirits" data-text="lion perfume spirits sage mint" data-ingredients="sage,mint">
+    <div class="recipe-head"><h2>Lion Perfume</h2><span class="tag spirits">Spirits</span></div>
+    <p class="ingredients">2x Sage, 2x Mint</p>
+    <p class="steps">Pour Spirits in, add Sage, boil 2 turns. Grind Mint, add it. Pour.</p>
+  </article>
+
+  <article class="recipe" data-liquid="water" data-text="marigold decoction water nettle marigold" data-ingredients="nettle,marigold">
+    <div class="recipe-head"><h2>Marigold Decoction</h2><span class="tag water">Water</span></div>
+    <p class="ingredients">1x Nettle, 2x Marigold</p>
+    <p class="steps">Pour Water in, add Nettle, boil 2 turns. Grind Marigold, add it. Pour.</p>
+  </article>
+
+  <article class="recipe" data-liquid="wine" data-text="mintha perfume wine dandelion marigold mint" data-ingredients="dandelion,marigold,mint">
+    <div class="recipe-head"><h2>Mintha Perfume</h2><span class="tag wine">Wine</span></div>
+    <p class="ingredients">3x Dandelion, 1x Marigold, 1x Mint</p>
+    <p class="steps">Pour Wine in. Grind Dandelion and Mint, add them, boil 2 turns. Add Marigold, boil 1 turn with Bellows. Distil.</p>
+  </article>
+
+  <article class="recipe" data-liquid="spirits" data-text="moonshine spirits mint wormwood" data-ingredients="mint,wormwood">
+    <div class="recipe-head"><h2>Moonshine</h2><span class="tag spirits">Spirits</span></div>
+    <p class="ingredients">2x Mint, 2x Wormwood</p>
+    <p class="steps">Pour Spirits in, add Wormwood, boil 2 turns. Grind Mint, mix in, boil 1 turn. Distil.</p>
+  </article>
+
+  <article class="recipe" data-liquid="water" data-text="nighthawk water eyebright belladonna chamomile" data-ingredients="eyebright,belladonna,chamomile">
+    <div class="recipe-head"><h2>Nighthawk</h2><span class="tag water">Water</span></div>
+    <p class="ingredients">2x Eyebright, 1x Belladonna, 1x Chamomile</p>
+    <p class="steps">Pour Water in. Grind Eyebright, add it. Add Belladonna, boil 3 turns. Grind Chamomile, mix in. Pour.</p>
+  </article>
+
+  <article class="recipe" data-liquid="spirits" data-text="painkiller brew spirits poppy comfrey marigold" data-ingredients="poppy,comfrey,marigold">
+    <div class="recipe-head"><h2>Painkiller Brew</h2><span class="tag spirits">Spirits</span></div>
+    <p class="ingredients">3x Poppy, 1x Comfrey, 1x Marigold</p>
+    <p class="steps">Pour Spirits in. Grind Poppy, add it. Add Marigold, boil 1 turn with Bellows. Add Comfrey, boil 2 turns. Distil.</p>
+  </article>
+
+  <article class="recipe" data-liquid="water" data-text="quickfinger water eyebright valerian cobweb" data-ingredients="eyebright,valerian,cobweb">
+    <div class="recipe-head"><h2>Quickfinger</h2><span class="tag water">Water</span></div>
+    <p class="ingredients">2x Eyebright, 2x Valerian, 1x Cobweb</p>
+    <p class="steps">Pour Water in, add Cobweb and Eyebright, boil 3 turns. Grind Valerian, mix in, boil 1 more turn. Pour.</p>
+  </article>
+
+  <article class="recipe" data-liquid="wine" data-text="saviour schnapps wine nettle belladonna" data-ingredients="nettle,belladonna">
+    <div class="recipe-head"><h2>Saviour Schnapps</h2><span class="tag wine">Wine</span></div>
+    <p class="ingredients">1x Nettle, 2x Belladonna</p>
+    <p class="steps">Pour Wine in, add Nettle, boil 2 turns. Grind Belladonna, add it, boil 1 turn. Pour.</p>
+  </article>
+
+  <article class="recipe" data-liquid="oil" data-text="soap oil thistle dandelion charcoal" data-ingredients="thistle,dandelion,charcoal">
+    <div class="recipe-head"><h2>Soap</h2><span class="tag oil">Oil</span></div>
+    <p class="ingredients">2x Thistle, 1x Dandelion, 1x Charcoal</p>
+    <p class="steps">Pour Oil in. Grind Thistle, add it, boil 2 turns. Add Dandelion, boil 1 turn. Grind Charcoal, mix in. Pour.</p>
+  </article>
+
+  <article class="recipe" data-liquid="water" data-text="lead shot gunpowder water sulphur saltpetre charcoal" data-ingredients="sulphur,saltpetre,charcoal">
+    <div class="recipe-head"><h2>Lead Shot Gunpowder</h2><span class="tag water">Water</span></div>
+    <p class="ingredients">1x Sulphur, 1x Saltpetre, 1x Charcoal</p>
+    <p class="steps">Add Water. Grind Sulphur and Saltpetre, add them, boil 2 turns. Grind Charcoal, add it, boil 2 more turns. Pour into mortar and grind thoroughly.</p>
+  </article>
+
+  <article class="recipe" data-liquid="water" data-text="scattershot gunpowder water sulphur saltpetre leached coal" data-ingredients="sulphur,saltpetre,leached-coal">
+    <div class="recipe-head"><h2>Scattershot Gunpowder</h2><span class="tag water">Water</span></div>
+    <p class="ingredients">1x Sulphur, 1x Saltpetre, 1x Leached Coal</p>
+    <p class="steps">Add Water. Grind Sulphur and Saltpetre, add them, boil 3 turns. Grind Leached Coal, add it, boil 1 turn. Pour into mortar and grind.</p>
+  </article>
+
+</main>
+
+<footer>
+  27 recipes · Kingdom Come: Deliverance II<br>
+  <span style="opacity:0.8;">Generated by Claude (Anthropic AI) · Source: <a href="https://patchcrazy.co.uk/all-kingdom-come-deliverance-2-potion-recipes/" style="color:var(--gold);" target="_blank" rel="noopener">patchcrazy.co.uk</a> · verify in-game before relying on it</span>
+</footer>
+
+<script>
+  const search = document.getElementById('search');
+  const recipes = Array.from(document.querySelectorAll('.recipe'));
+  const filterBtns = document.querySelectorAll('.filter-btn');
+  const countEl = document.getElementById('count');
+  let activeLiquid = 'all';
+  let pantryActive = false; // whether the "have ingredients" filter is in effect
+  const selectedIngredients = new Set();
+
+  // Build the readable name lookup + chip list from each recipe's data
+  const ingredientNames = {}; // slug -> display name
+  recipes.forEach(r=>{
+    const slugs = r.dataset.ingredients.split(',');
+    const labelText = r.querySelector('.ingredients').textContent;
+    const items = labelText.split(',').map(s=>s.replace(/^\s*\d+x\s*/, '').trim());
+    slugs.forEach((slug, i)=>{
+      if(items[i]) ingredientNames[slug] = items[i];
+    });
+  });
+
+  const pantryEl = document.getElementById('pantry');
+  const pantryActions = pantryEl.querySelector('.pantry-actions');
+  const sortedSlugs = Object.keys(ingredientNames).sort((a,b)=>ingredientNames[a].localeCompare(ingredientNames[b]));
+  sortedSlugs.forEach(slug=>{
+    const chip = document.createElement('button');
+    chip.type = 'button';
+    chip.className = 'ing-chip';
+    chip.dataset.slug = slug;
+    chip.textContent = ingredientNames[slug];
+    chip.addEventListener('click', ()=>{
+      if(selectedIngredients.has(slug)){
+        selectedIngredients.delete(slug);
+        chip.classList.remove('selected');
+      } else {
+        selectedIngredients.add(slug);
+        chip.classList.add('selected');
+      }
+      pantryActive = selectedIngredients.size > 0;
+      applyFilters();
+    });
+    pantryEl.insertBefore(chip, pantryActions);
+  });
+
+  document.getElementById('pantryToggle').addEventListener('click', (e)=>{
+    pantryEl.classList.toggle('open');
+    e.currentTarget.classList.toggle('active', pantryEl.classList.contains('open'));
+  });
+  document.getElementById('pantrySelectAll').addEventListener('click', ()=>{
+    sortedSlugs.forEach(s=>selectedIngredients.add(s));
+    pantryEl.querySelectorAll('.ing-chip').forEach(c=>c.classList.add('selected'));
+    pantryActive = true;
+    applyFilters();
+  });
+  document.getElementById('pantryClear').addEventListener('click', ()=>{
+    selectedIngredients.clear();
+    pantryEl.querySelectorAll('.ing-chip').forEach(c=>c.classList.remove('selected'));
+    pantryActive = false;
+    applyFilters();
+  });
+
+  function applyFilters(){
+    const q = search.value.trim().toLowerCase();
+    let visible = 0;
+    recipes.forEach(r=>{
+      const matchesText = r.dataset.text.includes(q);
+      const matchesLiquid = activeLiquid === 'all' || r.dataset.liquid === activeLiquid;
+      let matchesPantry = true;
+      if(pantryActive){
+        const needed = r.dataset.ingredients.split(',');
+        matchesPantry = needed.every(slug => selectedIngredients.has(slug));
+      }
+      const show = matchesText && matchesLiquid && matchesPantry;
+      r.classList.toggle('hidden', !show);
+      if(show) visible++;
+    });
+    countEl.textContent = visible + ' of ' + recipes.length + ' recipes shown' + (pantryActive ? ' · brewable with selected ingredients' : '');
+  }
+
+  search.addEventListener('input', applyFilters);
+  filterBtns.forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      filterBtns.forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      activeLiquid = btn.dataset.filter;
+      applyFilters();
+    });
+  });
+
+  applyFilters();
+</script>
+
+</body>
+</html>
